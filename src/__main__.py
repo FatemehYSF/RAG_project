@@ -1,0 +1,84 @@
+"""Command-line interface for the RAG project.
+
+Run with: uv run python -m src <command> [options]
+"""
+
+import fire
+
+
+def index(max_chunk_size: int = 2000) -> None:
+    """Chunk the corpus in data/raw/ and save the index in data/processed/.
+
+    Args:
+        max_chunk_size: Maximum number of characters in one chunk.
+    """
+    print(f"index called with max_chunk_size={max_chunk_size}")
+
+
+def search(query: str, k: int = 10) -> None:
+    """Print the top-k sources for a single question.
+
+    Args:
+        query: The question to search for.
+        k: Number of sources to return.
+    """
+    print(f"search called with query={query!r}, k={k}")
+
+
+def search_dataset(dataset_path: str, save_directory: str,
+                   k: int = 10) -> None:
+    """Search every question of a dataset and save the results as JSON.
+
+    Args:
+        dataset_path: Path to a JSON dataset of questions.
+        save_directory: Directory where the results file is written.
+        k: Number of sources to return per question.
+    """
+    print(f"search_dataset called with dataset_path={dataset_path!r}, "
+          f"save_directory={save_directory!r}, k={k}")
+
+
+def answer(query: str, k: int = 10) -> None:
+    """Answer a single question using the retrieved sources.
+
+    Args:
+        query: The question to answer.
+        k: Number of sources given to the model.
+    """
+    print(f"answer called with query={query!r}, k={k}")
+
+
+def answer_dataset(student_search_results_path: str,
+                   save_directory: str) -> None:
+    """Generate answers for every question of a search results file.
+
+    Args:
+        student_search_results_path: Path to a search_dataset output file.
+        save_directory: Directory where the answers file is written.
+    """
+    print("answer_dataset called with "
+          f"student_search_results_path={student_search_results_path!r}, "
+          f"save_directory={save_directory!r}")
+
+
+def evaluate(student_search_results_path: str, dataset_path: str) -> None:
+    """Report recall@k of search results against a ground-truth dataset.
+
+    Args:
+        student_search_results_path: Path to a search_dataset output file.
+        dataset_path: Path to an AnsweredQuestions
+    """
+    print("evaluate called with "
+          f"student_search_results_path={student_search_results_path!r}, "
+          f"dataset_path={dataset_path!r}")
+
+
+if __name__ == "__main__":
+    fire.Fire({
+        "index": index,
+        "search": search,
+        "search_dataset": search_dataset,
+        "answer": answer,
+        "answer_dataset": answer_dataset,
+        "evaluate": evaluate,
+    })
