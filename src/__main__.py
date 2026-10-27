@@ -4,6 +4,7 @@ Run with: uv run python -m src <command> [options]
 """
 
 import fire
+from src.indexing import find_corpus_files
 
 
 def index(max_chunk_size: int = 2000) -> None:
@@ -12,7 +13,9 @@ def index(max_chunk_size: int = 2000) -> None:
     Args:
         max_chunk_size: Maximum number of characters in one chunk.
     """
-    print(f"index called with max_chunk_size={max_chunk_size}")
+    files = find_corpus_files()
+    print(f"Found {len(files)} files")
+    print(files[0])
 
 
 def search(query: str, k: int = 10) -> None:
