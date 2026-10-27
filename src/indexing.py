@@ -1,5 +1,6 @@
 """Find the corpus files and build the search index."""
 
+import re
 from pathlib import Path
 from typing import List
 
@@ -20,3 +21,15 @@ def find_corpus_files(raw_directory: str = "data/raw") -> List[str]:
         if path.is_file() and path.suffix in EXTENSIONS:
             paths.append(str(path))
     return sorted(paths)
+
+
+def tokenize(text: str) -> List[str]:
+    """Split text into lowercase words.
+
+    Args:
+        text: Any text: a question or a chunk.
+
+    Returns:
+        The list of words, like ["load", "lora", "adapter"].
+    """
+    return re.findall(r"\w+", text.lower())
