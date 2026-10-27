@@ -2,7 +2,13 @@
 
 import re
 from pathlib import Path
-from typing import List
+from typing import List, Tuple
+
+from rank_bm25 import BM25Okapi
+from tqdm import tqdm
+
+from src.chunking import chunk_markdown, chunk_python
+from src.models import MinimalSource
 
 EXTENSIONS = (".py", ".md", ".txt")
 
@@ -33,3 +39,30 @@ def tokenize(text: str) -> List[str]:
         The list of words, like ["load", "lora", "adapter"].
     """
     return re.findall(r"\w+", text.lower())
+
+
+def build_index(max_chunk_size: int) -> Tuple[List[MinimalSource], BM25Okapi]:
+    """Chunk every corpus file and build a BM25 index over the chunks.
+
+    Args:
+        max_chunk_size: Maximum number of characters in one chunk.
+
+    Returns:
+        The list of chunks and the BM25 index. Chunk number i in the list
+        is document number i in the index.
+    """
+    chunks: List[MinimalSource] = []
+    tokenized_chunks: List[List[str]] = []
+    for path in tqdm(find_corpus_files(), desc="Indexing"):
+        with open(path, encoding="utf-8") as file:
+            text = file.read()
+        if path.endswith(".py"):
+            file_chunks = chunk_python(text, path, max_chunk_size)
+        else:
+            file_chunks = chunk_markdown(text, path, max_chunk_size)
+        for chunk in file_chunks:
+            chunk_text = text[chunk.first_character_index:
+                              chunk.last_character_index]
+            chunks.append(chunk)
+            tokenized_chunks.append(tokenize(chunk_text))
+    return chunks, BM25Okapi(tokenized_chunks)
