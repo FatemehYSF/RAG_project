@@ -10,6 +10,7 @@ from typing import List
 import fire
 from tqdm import tqdm
 
+from src.evaluation import recall_at_k
 from src.indexing import build_index, load_index, save_index
 from src.models import MinimalSearchResults, RagDataset, StudentSearchResults
 from src.retrieval import retrieve
@@ -103,9 +104,13 @@ def evaluate(student_search_results_path: str, dataset_path: str) -> None:
         student_search_results_path: Path to a search_dataset output file.
         dataset_path: Path to an AnsweredQuestions dataset.
     """
-    print("evaluate called with "
-          f"student_search_results_path={student_search_results_path!r}, "
-          f"dataset_path={dataset_path!r}")
+    with open(student_search_results_path, encoding="utf-8") as file:
+        results = StudentSearchResults.model_validate(json.load(file))
+    with open(dataset_path, encoding="utf-8") as file:
+        dataset = RagDataset.model_validate(json.load(file))
+
+    for k in (1, 3, 5, 10):
+        print(f"Recall@{k}: {recall_at_k(results, dataset, k):.3f}")
 
 
 if __name__ == "__main__":
