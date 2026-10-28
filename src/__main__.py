@@ -3,8 +3,15 @@
 Run with: uv run python -m src <command> [options]
 """
 
+import json
+from pathlib import Path
+from typing import List
+
 import fire
+from tqdm import tqdm
+
 from src.indexing import build_index, load_index, save_index
+from src.models import MinimalSearchResults, RagDataset, StudentSearchResults
 from src.retrieval import retrieve
 
 
@@ -44,8 +51,26 @@ def search_dataset(dataset_path: str, save_directory: str,
         save_directory: Directory where the results file is written.
         k: Number of sources to return per question.
     """
-    print(f"search_dataset called with dataset_path={dataset_path!r}, "
-          f"save_directory={save_directory!r}, k={k}")
+    with open(dataset_path, encoding="utf-8") as file:
+        dataset = RagDataset.model_validate(json.load(file))
+    print(f"Loaded {len(dataset.rag_questions)} questions")
+
+    chunks, bm25 = load_index()
+    results: List[MinimalSearchResults] = []
+    for question in tqdm(dataset.rag_questions, desc="Searching"):
+        sources = retrieve(question.question, chunks, bm25, k)
+        results.append(MinimalSearchResults(
+            question_id=question.question_id,
+            question=question.question,
+            retrieved_sources=sources,
+        ))
+    output = StudentSearchResults(search_results=results, k=k)
+
+    output_path = Path(save_directory) / Path(dataset_path).name
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(output_path, "w", encoding="utf-8") as file:
+        file.write(output.model_dump_json(indent=2))
+    print(f"Saved student_search_results to {output_path}")
 
 
 def answer(query: str, k: int = 10) -> None:
