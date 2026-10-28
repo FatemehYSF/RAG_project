@@ -1,5 +1,6 @@
 """Find the corpus files and build the search index."""
 
+import pickle
 import re
 from pathlib import Path
 from typing import List, Tuple
@@ -11,6 +12,7 @@ from src.chunking import chunk_markdown, chunk_python
 from src.models import MinimalSource
 
 EXTENSIONS = (".py", ".md", ".txt")
+INDEX_PATH = "data/processed/index.pkl"
 
 
 def find_corpus_files(raw_directory: str = "data/raw") -> List[str]:
@@ -66,3 +68,33 @@ def build_index(max_chunk_size: int) -> Tuple[List[MinimalSource], BM25Okapi]:
             chunks.append(chunk)
             tokenized_chunks.append(tokenize(chunk_text))
     return chunks, BM25Okapi(tokenized_chunks)
+
+
+def save_index(chunks: List[MinimalSource], bm25: BM25Okapi,
+               index_path: str = INDEX_PATH) -> None:
+    """Save the chunks and the BM25 index to one file.
+
+    Args:
+        chunks: The list of chunks.
+        bm25: The BM25 index built from those chunks.
+        index_path: File where the index is saved.
+    """
+    Path(index_path).parent.mkdir(parents=True, exist_ok=True)
+    with open(index_path, "wb") as file:
+        pickle.dump({"chunks": chunks, "bm25": bm25}, file)
+
+
+def load_index(
+    index_path: str = INDEX_PATH,
+) -> Tuple[List[MinimalSource], BM25Okapi]:
+    """Load the chunks and the BM25 index saved by save_index.
+
+    Args:
+        index_path: File where the index was saved.
+
+    Returns:
+        The list of chunks and the BM25 index.
+    """
+    with open(index_path, "rb") as file:
+        data = pickle.load(file)
+    return data["chunks"], data["bm25"]
