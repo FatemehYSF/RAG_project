@@ -76,7 +76,7 @@ def evaluate(student_search_results_path: str, dataset_path: str) -> None:
 
     Args:
         student_search_results_path: Path to a search_dataset output file.
-        dataset_path: Path to an AnsweredQuestions
+        dataset_path: Path to an AnsweredQuestions dataset.
     """
     print("evaluate called with "
           f"student_search_results_path={student_search_results_path!r}, "
