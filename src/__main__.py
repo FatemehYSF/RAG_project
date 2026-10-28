@@ -4,7 +4,8 @@ Run with: uv run python -m src <command> [options]
 """
 
 import fire
-from src.indexing import build_index, save_index
+from src.indexing import build_index, load_index, save_index
+from src.retrieval import retrieve
 
 
 def index(max_chunk_size: int = 2000) -> None:
@@ -26,7 +27,12 @@ def search(query: str, k: int = 10) -> None:
         query: The question to search for.
         k: Number of sources to return.
     """
-    print(f"search called with query={query!r}, k={k}")
+    chunks, bm25 = load_index()
+    sources = retrieve(query, chunks, bm25, k)
+    for number, source in enumerate(sources, start=1):
+        print(f"{number}. {source.file_path} "
+              f"{source.first_character_index} -> "
+              f"{source.last_character_index}")
 
 
 def search_dataset(dataset_path: str, save_directory: str,
