@@ -32,7 +32,10 @@ def find_corpus_files(raw_directory: str = "data/raw") -> List[str]:
 
 
 def tokenize(text: str) -> List[str]:
-    """Split text into lowercase words.
+    """Split text into lowercase words, also splitting code names.
+
+    load_lora_adapter becomes load, lora, adapter and FusedBatchedMoE
+    becomes fused, batched, mo, e.
 
     Args:
         text: Any text: a question or a chunk.
@@ -40,7 +43,8 @@ def tokenize(text: str) -> List[str]:
     Returns:
         The list of words, like ["load", "lora", "adapter"].
     """
-    return re.findall(r"\w+", text.lower())
+    text = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)
+    return re.findall(r"[a-z0-9]+", text.lower())
 
 
 def build_index(max_chunk_size: int) -> Tuple[List[MinimalSource], BM25Okapi]:
