@@ -4,19 +4,6 @@ Run with: uv run python -m src <command> [options]
 """
 
 import json
-from pathlib import Path
-from typing import List
-
-import fire
-from tqdm import tqdm
-
-from src.evaluation import recall_at_k
-from src.indexing import build_index, load_index, save_index
-from src.models import MinimalSearchResults, RagDataset, StudentSearchResults
-from src.retrieval import retrieve
-
-Replace that whole block with:
-import json
 import uuid
 from pathlib import Path
 from typing import List
@@ -30,6 +17,7 @@ from src.indexing import build_index, load_index, save_index
 from src.models import (MinimalAnswer, MinimalSearchResults, RagDataset,
                         StudentSearchResults)
 from src.retrieval import retrieve
+
 
 def index(max_chunk_size: int = 2000) -> None:
     """Chunk the corpus in data/raw/ and save the index in data/processed/.
@@ -96,7 +84,16 @@ def answer(query: str, k: int = 10) -> None:
         query: The question to answer.
         k: Number of sources given to the model.
     """
-    print(f"answer called with query={query!r}, k={k}")
+    chunks, bm25 = load_index()
+    sources = retrieve(query, chunks, bm25, k)
+    tokenizer, model = load_model()
+    result = MinimalAnswer(
+        question_id=str(uuid.uuid4()),
+        question=query,
+        retrieved_sources=sources,
+        answer=generate(build_prompt(query, sources), tokenizer, model),
+    )
+    print(result.model_dump_json(indent=2))
 
 
 def answer_dataset(student_search_results_path: str,
