@@ -15,7 +15,7 @@ from src.evaluation import recall_at_k
 from src.generation import build_prompt, generate, load_model
 from src.indexing import build_index, load_index, save_index
 from src.models import (MinimalAnswer, MinimalSearchResults, RagDataset,
-                        StudentSearchResults)
+                        StudentSearchResults, StudentSearchResultsAndAnswer)
 from src.retrieval import retrieve
 
 
@@ -104,9 +104,28 @@ def answer_dataset(student_search_results_path: str,
         student_search_results_path: Path to a search_dataset output file.
         save_directory: Directory where the answers file is written.
     """
-    print("answer_dataset called with "
-          f"student_search_results_path={student_search_results_path!r}, "
-          f"save_directory={save_directory!r}")
+    with open(student_search_results_path, encoding="utf-8") as file:
+        search_results = StudentSearchResults.model_validate(json.load(file))
+    print(f"Loaded {len(search_results.search_results)} questions")
+
+    tokenizer, model = load_model()
+    answers: List[MinimalAnswer] = []
+    for result in tqdm(search_results.search_results, desc="Answering"):
+        prompt = build_prompt(result.question, result.retrieved_sources)
+        answers.append(MinimalAnswer(
+            question_id=result.question_id,
+            question=result.question,
+            retrieved_sources=result.retrieved_sources,
+            answer=generate(prompt, tokenizer, model),
+        ))
+    output = StudentSearchResultsAndAnswer(search_results=answers,
+                                           k=search_results.k)
+
+    output_path = Path(save_directory) / Path(student_search_results_path).name
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(output_path, "w", encoding="utf-8") as file:
+        file.write(output.model_dump_json(indent=2))
+    print(f"Saved student_search_results_and_answer to {output_path}")
 
 
 def evaluate(student_search_results_path: str, dataset_path: str) -> None:
