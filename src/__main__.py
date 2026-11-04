@@ -4,6 +4,7 @@ Run with: uv run python -m src <command> [options]
 """
 
 import json
+import sys
 import uuid
 from pathlib import Path
 from typing import List
@@ -145,11 +146,18 @@ def evaluate(student_search_results_path: str, dataset_path: str) -> None:
 
 
 if __name__ == "__main__":
-    fire.Fire({
-        "index": index,
-        "search": search,
-        "search_dataset": search_dataset,
-        "answer": answer,
-        "answer_dataset": answer_dataset,
-        "evaluate": evaluate,
-    })
+    try:
+        fire.Fire({
+            "index": index,
+            "search": search,
+            "search_dataset": search_dataset,
+            "answer": answer,
+            "answer_dataset": answer_dataset,
+            "evaluate": evaluate,
+        })
+    except FileNotFoundError as error:
+        print(f"Error: file not found: {error.filename}", file=sys.stderr)
+        sys.exit(1)
+    except Exception as error:
+        print(f"Error: {error}", file=sys.stderr)
+        sys.exit(1)
