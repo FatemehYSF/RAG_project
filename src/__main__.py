@@ -20,6 +20,43 @@ from src.models import (MinimalAnswer, MinimalSearchResults, RagDataset,
 from src.retrieval import retrieve
 
 
+def check_positive(value: int, name: str) -> int:
+    """Return value if it is a whole number of at least 1.
+
+    Args:
+        value: The value given on the command line.
+        name: Name of the option, used in the error message.
+
+    Returns:
+        The value, unchanged.
+
+    Raises:
+        ValueError: If value is not a whole number of at least 1.
+    """
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError(f"{name} must be a whole number of at least 1, "
+                         f"got {value!r}")
+    return value
+
+
+def check_query(query: str) -> str:
+    """Return the query as text, if it is not empty.
+
+    Args:
+        query: The question given on the command line.
+
+    Returns:
+        The query as a string.
+
+    Raises:
+        ValueError: If the query is empty.
+    """
+    query = str(query)
+    if not query.strip():
+        raise ValueError("the query is empty")
+    return query
+
+
 def index(max_chunk_size: int = 2000) -> None:
     """Chunk the corpus in data/raw/ and save the index in data/processed/.
 
