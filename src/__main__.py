@@ -63,6 +63,7 @@ def index(max_chunk_size: int = 2000) -> None:
     Args:
         max_chunk_size: Maximum number of characters in one chunk.
     """
+    max_chunk_size = check_positive(max_chunk_size, "max_chunk_size")
     chunks, bm25 = build_index(max_chunk_size)
     save_index(chunks, bm25)
     print(f"Indexed {len(chunks)} chunks")
@@ -76,8 +77,12 @@ def search(query: str, k: int = 10) -> None:
         query: The question to search for.
         k: Number of sources to return.
     """
+    query = check_query(query)
+    k = check_positive(k, "k")
     chunks, bm25 = load_index()
     sources = retrieve(query, chunks, bm25, k)
+    if not sources:
+        print("No results found.")
     for number, source in enumerate(sources, start=1):
         print(f"{number}. {source.file_path} "
               f"{source.first_character_index} -> "
@@ -93,6 +98,7 @@ def search_dataset(dataset_path: str, save_directory: str,
         save_directory: Directory where the results file is written.
         k: Number of sources to return per question.
     """
+    k = check_positive(k, "k")
     with open(dataset_path, encoding="utf-8") as file:
         dataset = RagDataset.model_validate(json.load(file))
     print(f"Loaded {len(dataset.rag_questions)} questions")
@@ -122,6 +128,8 @@ def answer(query: str, k: int = 10) -> None:
         query: The question to answer.
         k: Number of sources given to the model.
     """
+    query = check_query(query)
+    k = check_positive(k, "k")
     chunks, bm25 = load_index()
     sources = retrieve(query, chunks, bm25, k)
     tokenizer, model = load_model()
