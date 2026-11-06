@@ -71,6 +71,8 @@ def build_index(max_chunk_size: int) -> Tuple[List[MinimalSource], BM25Okapi]:
                               chunk.last_character_index]
             chunks.append(chunk)
             tokenized_chunks.append(tokenize(chunk_text))
+    if not chunks:
+        raise ValueError("no .py, .md or .txt files found in data/raw")
     return chunks, BM25Okapi(tokenized_chunks)
 
 

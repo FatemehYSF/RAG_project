@@ -19,9 +19,10 @@ def retrieve(query: str, chunks: List[MinimalSource], bm25: BM25Okapi,
         k: Number of chunks to return.
 
     Returns:
-        The best k chunks, best first.
+        The best k chunks, best first. Chunks that share no word with the
+        query (score 0) are left out, so the list can be shorter than k.
     """
     scores = bm25.get_scores(tokenize(query))
     ranking = sorted(range(len(chunks)), key=lambda i: scores[i],
                      reverse=True)
-    return [chunks[i] for i in ranking[:k]]
+    return [chunks[i] for i in ranking[:k] if scores[i] > 0]
