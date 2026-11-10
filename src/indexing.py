@@ -12,10 +12,10 @@ from src.chunking import chunk_markdown, chunk_python
 from src.models import MinimalSource
 
 EXTENSIONS = (".py", ".md", ".txt")
-INDEX_PATH = "data/processed/index.pkl"
+INDEX_FILE_NAME = "index.pkl"
 
 
-def find_corpus_files(raw_directory: str = "data/raw") -> List[str]:
+def find_corpus_files(raw_directory: str) -> List[str]:
     """Return the paths of all .py, .md and .txt files in raw_directory.
 
     Args:
@@ -47,11 +47,13 @@ def tokenize(text: str) -> List[str]:
     return re.findall(r"[a-z0-9]+", text.lower())
 
 
-def build_index(max_chunk_size: int) -> Tuple[List[MinimalSource], BM25Okapi]:
+def build_index(max_chunk_size: int,
+                raw_directory: str) -> Tuple[List[MinimalSource], BM25Okapi]:
     """Chunk every corpus file and build a BM25 index over the chunks.
 
     Args:
         max_chunk_size: Maximum number of characters in one chunk.
+        raw_directory: Folder that contains the corpus.
 
     Returns:
         The list of chunks and the BM25 index. Chunk number i in the list
@@ -59,7 +61,7 @@ def build_index(max_chunk_size: int) -> Tuple[List[MinimalSource], BM25Okapi]:
     """
     chunks: List[MinimalSource] = []
     tokenized_chunks: List[List[str]] = []
-    for path in tqdm(find_corpus_files(), desc="Indexing"):
+    for path in tqdm(find_corpus_files(raw_directory), desc="Indexing"):
         with open(path, encoding="utf-8") as file:
             text = file.read()
         if path.endswith(".py"):
@@ -72,35 +74,36 @@ def build_index(max_chunk_size: int) -> Tuple[List[MinimalSource], BM25Okapi]:
             chunks.append(chunk)
             tokenized_chunks.append(tokenize(chunk_text))
     if not chunks:
-        raise ValueError("no .py, .md or .txt files found in data/raw")
+        raise ValueError(
+            f"no .py, .md or .txt files found in {raw_directory}")
     return chunks, BM25Okapi(tokenized_chunks)
 
 
 def save_index(chunks: List[MinimalSource], bm25: BM25Okapi,
-               index_path: str = INDEX_PATH) -> None:
-    """Save the chunks and the BM25 index to one file.
+               index_directory: str) -> None:
+    """Save the chunks and the BM25 index to index_directory/index.pkl.
 
     Args:
         chunks: The list of chunks.
         bm25: The BM25 index built from those chunks.
-        index_path: File where the index is saved.
+        index_directory: Folder where the index is saved.
     """
-    Path(index_path).parent.mkdir(parents=True, exist_ok=True)
-    with open(index_path, "wb") as file:
+    Path(index_directory).mkdir(parents=True, exist_ok=True)
+    with open(Path(index_directory) / INDEX_FILE_NAME, "wb") as file:
         pickle.dump({"chunks": chunks, "bm25": bm25}, file)
 
 
 def load_index(
-    index_path: str = INDEX_PATH,
+    index_directory: str,
 ) -> Tuple[List[MinimalSource], BM25Okapi]:
     """Load the chunks and the BM25 index saved by save_index.
 
     Args:
-        index_path: File where the index was saved.
+        index_directory: Folder where the index was saved.
 
     Returns:
         The list of chunks and the BM25 index.
     """
-    with open(index_path, "rb") as file:
+    with open(Path(index_directory) / INDEX_FILE_NAME, "rb") as file:
         data = pickle.load(file)
     return data["chunks"], data["bm25"]

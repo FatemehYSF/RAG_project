@@ -57,53 +57,62 @@ def check_query(query: str) -> str:
     return query
 
 
-def index(max_chunk_size: int = 2000) -> None:
-    """Chunk the corpus in data/raw/ and save the index in data/processed/.
+def index(max_chunk_size: int = 2000, raw_directory: str = "data/raw",
+          index_directory: str = "data/processed") -> None:
+    """Chunk the corpus and save the index.
 
     Args:
         max_chunk_size: Maximum number of characters in one chunk.
+        raw_directory: Folder that contains the corpus.
+        index_directory: Folder where the index is saved.
     """
     max_chunk_size = check_positive(max_chunk_size, "max_chunk_size")
-    chunks, bm25 = build_index(max_chunk_size)
-    save_index(chunks, bm25)
+    chunks, bm25 = build_index(max_chunk_size, raw_directory)
+    save_index(chunks, bm25, index_directory)
     print(f"Indexed {len(chunks)} chunks")
-    print("Ingestion complete! Indices saved under data/processed/")
+    print(f"Ingestion complete! Indices saved under {index_directory}/")
 
 
-def search(query: str, k: int = 10) -> None:
-    """Print the top-k sources for a single question.
+def search(query: str, k: int = 10,
+           index_directory: str = "data/processed") -> None:
+    """Print the top-k sources for a single question, as JSON.
 
     Args:
         query: The question to search for.
         k: Number of sources to return.
+        index_directory: Folder where the index was saved.
     """
     query = check_query(query)
     k = check_positive(k, "k")
-    chunks, bm25 = load_index()
+    chunks, bm25 = load_index(index_directory)
     sources = retrieve(query, chunks, bm25, k)
     if not sources:
-        print("No results found.")
-    for number, source in enumerate(sources, start=1):
-        print(f"{number}. {source.file_path} "
-              f"{source.first_character_index} -> "
-              f"{source.last_character_index}")
+        print("No results found.", file=sys.stderr)
+    result = MinimalSearchResults(
+        question_id=str(uuid.uuid4()),
+        question=query,
+        retrieved_sources=sources,
+    )
+    output = StudentSearchResults(search_results=[result], k=k)
+    print(output.model_dump_json(indent=2))
 
 
-def search_dataset(dataset_path: str, save_directory: str,
-                   k: int = 10) -> None:
+def search_dataset(dataset_path: str, save_directory: str, k: int = 10,
+                   index_directory: str = "data/processed") -> None:
     """Search every question of a dataset and save the results as JSON.
 
     Args:
         dataset_path: Path to a JSON dataset of questions.
         save_directory: Directory where the results file is written.
         k: Number of sources to return per question.
+        index_directory: Folder where the index was saved.
     """
     k = check_positive(k, "k")
     with open(dataset_path, encoding="utf-8") as file:
         dataset = RagDataset.model_validate(json.load(file))
     print(f"Loaded {len(dataset.rag_questions)} questions")
 
-    chunks, bm25 = load_index()
+    chunks, bm25 = load_index(index_directory)
     results: List[MinimalSearchResults] = []
     for question in tqdm(dataset.rag_questions, desc="Searching"):
         sources = retrieve(question.question, chunks, bm25, k)
@@ -121,16 +130,18 @@ def search_dataset(dataset_path: str, save_directory: str,
     print(f"Saved student_search_results to {output_path}")
 
 
-def answer(query: str, k: int = 10) -> None:
-    """Answer a single question using the retrieved sources.
+def answer(query: str, k: int = 10,
+           index_directory: str = "data/processed") -> None:
+    """Answer a single question using the retrieved sources, as JSON.
 
     Args:
         query: The question to answer.
         k: Number of sources given to the model.
+        index_directory: Folder where the index was saved.
     """
     query = check_query(query)
     k = check_positive(k, "k")
-    chunks, bm25 = load_index()
+    chunks, bm25 = load_index(index_directory)
     sources = retrieve(query, chunks, bm25, k)
     tokenizer, model = load_model()
     result = MinimalAnswer(
@@ -139,7 +150,8 @@ def answer(query: str, k: int = 10) -> None:
         retrieved_sources=sources,
         answer=generate(build_prompt(query, sources), tokenizer, model),
     )
-    print(result.model_dump_json(indent=2))
+    output = StudentSearchResultsAndAnswer(search_results=[result], k=k)
+    print(output.model_dump_json(indent=2))
 
 
 def answer_dataset(student_search_results_path: str,

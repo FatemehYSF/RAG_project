@@ -60,11 +60,16 @@ Every command runs as `uv run python -m src <command> [options]`:
 | Command | What it does |
 |---|---|
 | `index [--max_chunk_size 2000]` | Chunk `data/raw/` and save the index to `data/processed/index.pkl` |
-| `search <query> [--k 10]` | Print the top-k sources for one question |
+| `search <query> [--k 10]` | Print the top-k sources for one question (a `StudentSearchResults` JSON) |
 | `search_dataset --dataset_path P --save_directory D [--k 10]` | Search every question of a dataset, write a `StudentSearchResults` JSON file to `D/<dataset file name>` |
-| `answer <query> [--k 10]` | Retrieve sources and answer one question with Qwen (prints a `MinimalAnswer` JSON) |
+| `answer <query> [--k 10]` | Retrieve sources and answer one question with Qwen (prints a `StudentSearchResultsAndAnswer` JSON) |
 | `answer_dataset --student_search_results_path P --save_directory D` | Answer every question of a `search_dataset` output, write a `StudentSearchResultsAndAnswer` JSON file |
 | `evaluate --student_search_results_path P --dataset_path P` | Print our own Recall@1/3/5/10 against an AnsweredQuestions dataset |
+
+The corpus and index folders can also be changed: `index` takes
+`--raw_directory` (default `data/raw`) and `--index_directory` (default
+`data/processed`); `search`, `search_dataset` and `answer` take
+`--index_directory`.
 
 ### Makefile
 
@@ -85,8 +90,27 @@ Indexed 18153 chunks
 Ingestion complete! Indices saved under data/processed/
 
 $ uv run python -m src search "How do I load a LoRA adapter?" --k 2
-1. data/raw/vllm-0.10.1/docs/features/lora.md 4695 -> 6100
-2. data/raw/vllm-0.10.1/examples/others/tensorize_vllm_model.py 4000 -> 4459
+{
+  "search_results": [
+    {
+      "question_id": "...",
+      "question": "How do I load a LoRA adapter?",
+      "retrieved_sources": [
+        {
+          "file_path": "data/raw/vllm-0.10.1/docs/features/lora.md",
+          "first_character_index": 4695,
+          "last_character_index": 6100
+        },
+        {
+          "file_path": "data/raw/vllm-0.10.1/docs/features/lora.md",
+          "first_character_index": 6100,
+          "last_character_index": 8100
+        }
+      ]
+    }
+  ],
+  "k": 2
+}
 
 $ uv run python -m src search_dataset \
     --dataset_path data/datasets/UnansweredQuestions/dataset_docs_public.json \
@@ -105,10 +129,15 @@ Recall@10: 0.840
 
 $ uv run python -m src answer "How do I load a LoRA adapter?" --k 3
 {
-  "question_id": "...",
-  "question": "How do I load a LoRA adapter?",
-  "retrieved_sources": [ ... ],
-  "answer": "To load a LoRA adapter, send a POST request to the `/v1/load_lora_adapter` endpoint with the name and path to the LoRA adapter."
+  "search_results": [
+    {
+      "question_id": "...",
+      "question": "How do I load a LoRA adapter?",
+      "retrieved_sources": [ ... ],
+      "answer": "To load a LoRA adapter, send a POST request to the `/v1/load_lora_adapter` endpoint with the name and path to the LoRA adapter."
+    }
+  ],
+  "k": 3
 }
 
 $ uv run python -m src answer_dataset \
@@ -261,8 +290,12 @@ Speed (fresh clone, MacBook):
 - **Exact file paths**: paths come straight from the file system
   (`data/raw/vllm-0.10.1/...`) and are never changed.
 - **No hard-coded input/output paths**: dataset, results and save
-  directories are required CLI arguments; output files keep the input file
-  name inside `--save_directory`.
+  directories are required CLI arguments; the corpus and index folders are
+  CLI options with the subject's defaults (`data/raw`, `data/processed`).
+  Output files keep the input file name inside `--save_directory`.
+- **Same output models everywhere**: the single-question commands print the
+  same Pydantic models as the dataset commands (`StudentSearchResults`,
+  `StudentSearchResultsAndAnswer`), with one question.
 - **Errors handled in one place**: input checks raise `ValueError`, and one
   `try/except` around the CLI prints `Error: ...` instead of a traceback.
 
