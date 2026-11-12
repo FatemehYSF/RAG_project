@@ -19,6 +19,8 @@ from src.models import (MinimalAnswer, MinimalSearchResults, RagDataset,
                         StudentSearchResults, StudentSearchResultsAndAnswer)
 from src.retrieval import retrieve
 
+MAX_CHUNK_SIZE = 2000
+
 
 def check_positive(value: int, name: str) -> int:
     """Return value if it is a whole number of at least 1.
@@ -57,16 +59,21 @@ def check_query(query: str) -> str:
     return query
 
 
-def index(max_chunk_size: int = 2000, raw_directory: str = "data/raw",
+def index(max_chunk_size: int = MAX_CHUNK_SIZE,
+          raw_directory: str = "data/raw",
           index_directory: str = "data/processed") -> None:
     """Chunk the corpus and save the index.
 
     Args:
-        max_chunk_size: Maximum number of characters in one chunk.
+        max_chunk_size: Maximum number of characters in one chunk, at most
+            2000 (longer sources are rejected by the moulinette).
         raw_directory: Folder that contains the corpus.
         index_directory: Folder where the index is saved.
     """
     max_chunk_size = check_positive(max_chunk_size, "max_chunk_size")
+    if max_chunk_size > MAX_CHUNK_SIZE:
+        raise ValueError(f"max_chunk_size must be at most {MAX_CHUNK_SIZE} "
+                         f"(the moulinette limit), got {max_chunk_size}")
     chunks, bm25 = build_index(max_chunk_size, raw_directory)
     save_index(chunks, bm25, index_directory)
     print(f"Indexed {len(chunks)} chunks")
@@ -212,6 +219,9 @@ if __name__ == "__main__":
             "answer_dataset": answer_dataset,
             "evaluate": evaluate,
         })
+    except KeyboardInterrupt:
+        print("Interrupted.", file=sys.stderr)
+        sys.exit(130)
     except FileNotFoundError as error:
         print(f"Error: file not found: {error.filename}", file=sys.stderr)
         sys.exit(1)
