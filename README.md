@@ -159,6 +159,36 @@ $ uv run python -m src search_dataset --dataset_path nope.json --save_directory 
 Error: file not found: nope.json
 ```
 
+A nonsense question finds nothing, and a question the corpus cannot answer
+gets "I don't know" instead of an invented answer:
+
+```bash
+$ uv run python -m src search "qwzx blorp" --k 3
+No results found.
+{
+  "search_results": [
+    {
+      "question_id": "...",
+      "question": "qwzx blorp",
+      "retrieved_sources": []
+    }
+  ],
+  "k": 3
+}
+$ uv run python -m src answer "What is the recipe for chocolate cake?"
+{
+  "search_results": [
+    {
+      "question_id": "...",
+      "question": "What is the recipe for chocolate cake?",
+      "retrieved_sources": [ ... ],
+      "answer": "I don't know based on the provided sources."
+    }
+  ],
+  "k": 10
+}
+```
+
 ## System architecture
 
 ```
