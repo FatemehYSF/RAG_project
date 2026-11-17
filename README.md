@@ -339,18 +339,8 @@ Speed (fresh clone, MacBook):
 
 ### AI usage
 
-| Task | Parts of the project | How AI was used |
-|---|---|---|
-| Understanding the topic | whole project | Explained RAG, chunking, BM25 vs TF-IDF, recall@k and IoU, Pydantic, Python Fire and prompting |
-| Planning | architecture, roadmap | Proposed the file structure and the order of the milestones |
-| Writing code | all files in `src/`, `Makefile`, `pyproject.toml` | Proposed the code for each small step, after testing it. I added most of it myself, ran it and committed it. Some fixes were applied by the AI at my request (Makefile tabs, imports, edge-case handling, configurable paths) |
-| Debugging | lint errors, Makefile, git | Explained each error and suggested the smallest fix |
-| Experiments | tokenizer, chunk size, BM25 settings | Ran the recall and speed measurements reported in this README and helped me interpret them |
-| Checking the subject | whole project | Compared the project with the subject and pointed out missing requirements (hard-coded paths, chunk size limit, Ctrl+C) |
-| Documentation | `README.md` | Wrote a first draft from the measured results, which I reviewed and edited |
-
-I did not use AI for: running the official moulinette evaluation, and
-committing or pushing to the repository.
-
-Every part of the code was explained to me, and I can explain and modify
-it myself.
+I used Claude (Anthropic) as a mentor: to explain the concepts (RAG,
+chunking, BM25, recall@k), to suggest code for small steps, to help debug
+errors, to run the recall and speed experiments, and to draft this README.
+I tested, reviewed and understood every step, and I can explain and modify
+all of the code myself.
