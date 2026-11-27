@@ -365,7 +365,6 @@ Speed (fresh clone, MacBook):
 - Hugging Face Transformers: https://huggingface.co/docs/transformers
 - Pydantic: https://docs.pydantic.dev
 - Python Fire: https://github.com/google/python-fire
-- uv: https://docs.astral.sh/uv/
 
 ### AI usage
 
