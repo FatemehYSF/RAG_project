@@ -97,6 +97,29 @@ Folders can be changed with `--raw_directory` (default `data/raw`) and
 | `make lint` | `flake8 .` and `mypy .` with the required flags |
 | `make clean` | removes `__pycache__` and `.mypy_cache` |
 
+### Official evaluation (moulinette, Linux)
+
+The moulinette is a separate Linux program from `moulinette.zip`; this
+project never imports or calls it. After `index` and `search_dataset`, run it
+from the repository root:
+
+```bash
+unzip moulinette.zip && mv moulinette-ubuntu moulinette && chmod +x moulinette   # or moulinette-fedora
+
+./moulinette evaluate_student_search_results \
+    data/output/search_results/UnansweredQuestions/dataset_docs_public.json \
+    data/datasets/AnsweredQuestions/dataset_docs_public.json \
+    --k 10 --max_context_length 2000
+
+./moulinette evaluate_student_search_results \
+    data/output/search_results/UnansweredQuestions/dataset_code_public.json \
+    data/datasets/AnsweredQuestions/dataset_code_public.json \
+    --k 10 --max_context_length 2000
+```
+
+Expected: `Student data is valid: True`, and Recall@5 of at least 0.80 (docs)
+and 0.50 (code).
+
 ---
 
 ## Example usage
