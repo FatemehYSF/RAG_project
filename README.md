@@ -32,7 +32,7 @@
 ## Description
 
 A Retrieval-Augmented Generation (RAG) system for the
-[vLLM](https://github.com/vllm-project/vllm) 0.10.1 codebase.
+vLLM 0.10.1 codebase.
 
 A small language model does not know vLLM, and asked directly it invents
 answers. So instead of making the model *know*, we make it *read*:
