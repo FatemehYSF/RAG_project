@@ -185,6 +185,18 @@ $ uv run python -m src search "lora" --k 0
 Error: k must be a whole number of at least 1, got 0
 $ uv run python -m src search_dataset --dataset_path nope.json --save_directory out
 Error: file not found: nope.json
+$ uv run python -m src search_dataset --dataset_path broken.json --save_directory out
+Error: Expecting value: line 2 column 1 (char 20)
+$ uv run python -m src search_dataset --dataset_path wrong_shape.json --save_directory out
+Error: 1 validation error for RagDataset
+rag_questions
+  Field required ...
+$ uv run python -m src index --max_chunk_size 5000
+Error: max_chunk_size must be at most 2000 (the moulinette limit), got 5000
+$ uv run python -m src search "lora" --index_directory empty_folder
+Error: file not found: empty_folder/index.pkl
+$ uv run python -m src answer_dataset ...   # then Ctrl+C
+Interrupted.
 $ uv run python -m src search "qwzx blorp" --k 3
 No results found.
 { "search_results": [ { ..., "retrieved_sources": [] } ], "k": 3 }
