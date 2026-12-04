@@ -62,6 +62,7 @@ def build_index(max_chunk_size: int,
     chunks: List[MinimalSource] = []
     tokenized_chunks: List[List[str]] = []
     for path in tqdm(find_corpus_files(raw_directory), desc="Indexing"):
+        name_words = tokenize(Path(path).stem)
         with open(path, encoding="utf-8") as file:
             text = file.read()
         if path.endswith(".py"):
@@ -72,7 +73,7 @@ def build_index(max_chunk_size: int,
             chunk_text = text[chunk.first_character_index:
                               chunk.last_character_index]
             chunks.append(chunk)
-            tokenized_chunks.append(tokenize(chunk_text))
+            tokenized_chunks.append(tokenize(chunk_text) + name_words)
     if not chunks:
         raise ValueError(
             f"no .py, .md or .txt files found in {raw_directory}")
